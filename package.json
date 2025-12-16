@@ -161,7 +161,7 @@
     "p-queue": "^7.2.0",
     "uuid": "^8.3.2",
     "winston": "^3.7.2",
-    "yargs": "^17.5.1"
+    "yargs": "^18.0.0"
   },
   "todo": [
     "test happy paths for each method in the spec: 1 for each right now"
