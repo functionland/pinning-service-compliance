@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}

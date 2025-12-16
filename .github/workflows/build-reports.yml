@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-crust
@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-pinata
@@ -67,7 +67,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-estuary
@@ -88,7 +88,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-filebase
@@ -109,7 +109,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-nft
@@ -130,7 +130,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-web3
@@ -151,7 +151,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-4everland
@@ -172,7 +172,7 @@ jobs:
         uses: actions/checkout@v3
       - uses: ipfs/aegir/actions/cache-node-modules@master
       - name: Reports Cache
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: docs
           key: ${{ github.sha }}-scaleway
