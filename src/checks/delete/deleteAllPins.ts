@@ -20,7 +20,7 @@ const addPinDeletionExpectations = async (apiCall: ApiCall<PinResults>, pinTrack
   const pinResults: PinResults = await apiCall.request as PinResults
 
   if (pinResults != null) {
-    for await (const pin of pinResults.results) {
+    for await (const pin of pinResults.results ?? []) {
       if (pinTracker.has(pin.pin.cid)) {
         const requestid = getRequestid(pin, apiCall)
 

@@ -38,16 +38,17 @@ const rateLimitHandlers: Map<RateLimitKey, Array<Promise<void>>> = new Map()
 const requestResponseLogger: (opts: RequestResponseLoggerOptions) => NodeFetch.Middleware = ({ preCb, postCb, finalCb, pair }) => {
   return ({
     pre: async (context) => {
-      logger.debug('In middleware.pre')
+      logger.debug('-----In middleware.pre------')
       try {
         if (preCb != null) await preCb(context)
       } catch (err) {
         logger.error(err)
       }
-
+      logger.debug('-----In middleware.pre 2------')
       const rateLimitKey = getRateLimitKeyFromContext(context)
 
       if (isPostMethod(context)) {
+        logger.debug('-----In middleware.pre 3------')
         if (context.init.body == null) {
           throw new Error('POST contains empty body')
         }
@@ -68,18 +69,25 @@ const requestResponseLogger: (opts: RequestResponseLoggerOptions) => NodeFetch.M
           throw err
         }
       }
+      logger.debug('-----In middleware.pre 4------')
 
       if (rateLimitHandlers.has(rateLimitKey)) {
+        logger.debug('-----In middleware.pre 5------')
         const promises = rateLimitHandlers.get(rateLimitKey) as Array<Promise<void>>
+        logger.debug('-----In middleware.pre 9------')
         if (promises.length > 0) {
+          logger.debug('-----In middleware.pre 10------')
           try {
+            logger.debug('-----In middleware.pre 6------')
             await Promise.all(promises)
           } catch (err) {
+            logger.debug('-----In middleware.pre 8------')
             logger.error(err)
           }
           rateLimitHandlers.set(rateLimitKey, [])
         }
       } else {
+        logger.debug('-----In middleware.pre 7------')
         rateLimitHandlers.set(rateLimitKey, [])
       }
 

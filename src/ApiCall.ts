@@ -91,7 +91,7 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
     this.title = title
     this.pair = pair
     this.parent = parent ?? null
-
+  
     this.client = clientFromServiceAndTokenPair(pair, {
       preCb: this.saveRequest,
       postCb: this.saveResponse
@@ -102,7 +102,7 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
     if (parent != null) {
       parent.addChild(this)
     }
-
+  
     this.request = getQueue(pair[0]).add(async () => {
       try {
         if (parent != null) {
@@ -112,15 +112,21 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
           consoleLogger.debug(`ApiCall '${title}' parent has finished`)
         }
         // eslint-disable-next-line @typescript-eslint/return-await
-        return await fn(this.client)
+        consoleLogger.debug("&&& HERE &&&&&")
+        const result = await fn(this.client)
+        consoleLogger.debug(`&&&& ApiCall '${title}' primary fn executed successfully`)
+        return result
       } catch (err) {
         let error: Error
         if (isResponse(err)) {
           error = new Error('Invalid response caused unexpected error in pinning-service-client')
+          consoleLogger.error(`ApiCall '${title}': Invalid response error`, err)
         } else if (isError(err)) {
           error = err
+          consoleLogger.error(`*** ApiCall '${title}': Caught error:`+ err.name)
         } else {
           error = new Error(err as string)
+          consoleLogger.error(`ApiCall '${title}': Unknown error`, err)
         }
         this.errors.push({
           title: 'Error running primary ApiCall fn',
@@ -132,7 +138,7 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
       this.result = result
       return result
     }).catch((reason) => {
-      consoleLogger.debug('Caught error during primary fn', { error: reason })
+      consoleLogger.debug('Caught error during primary fn: ' + JSON.stringify({ error: reason }))
       this.failureReason = reason
       this.result = null
       return null
@@ -155,82 +161,98 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
     return this
   }
 
-  async runExpectations (fromParent = false) {
-    const hasParent = this.parent != null
-    let padding = ''
+  async runExpectations(fromParent = false) {
+    const hasParent = this.parent != null;
+    let padding = '';
     if (hasParent) {
       if (!fromParent) {
-        consoleLogger.debug(`Ignoring runExpectations call for '${this.title}'. It will be called by the parent.`)
-        return this
+        consoleLogger.debug(`Ignoring runExpectations call for '${this.title}'. It will be called by the parent.`);
+        return this;
       }
-      padding = '\t'
+      padding = '\t';
     } else {
-      globalReport.incrementRunExpectationsCallCount()
+      globalReport.incrementRunExpectationsCallCount();
     }
-    consoleLogger.info(`${padding}${this.title}`, { messageOnly: true })
-
+    consoleLogger.info(`${padding}${this.title}`, { messageOnly: true });
+  
     try {
-      await this.request
+      await this.request;
     } catch (err) {
-      consoleLogger.error('Error occurred while waiting for request to conclude', err)
+      consoleLogger.error('Error occurred while waiting for request to conclude', err);
     }
-
-    const result = this.result as T
+  
+    const result = this.result as T;
     for await (const expectation of this.expectations) {
-      globalReport.incrementTotalExpectationsCount()
-      const { fn, title } = expectation
+      globalReport.incrementTotalExpectationsCount();
+      const { fn, title } = expectation;
       try {
         const success = await fn({
           responseContext: this.responseContext,
           details: this.details,
           apiCall: this,
-          result
-        })
-        consoleLogger.info(`${padding}${getSuccessIcon(success)} ${title}`, { nested: true })
-        this.successful = this.successful && success
-
+          result,
+        });
+        consoleLogger.info(`${padding}${getSuccessIcon(success)} ${title}`, { nested: true });
+        this.successful = this.successful && success;
+  
         this.expectationResults.push({
           success,
-          title
-        })
+          title,
+        });
       } catch (error) {
-        consoleLogger.info(`${padding}${Icons.ERROR} ${title}`, { nested: true })
-        consoleLogger.error('Unexpected error occurred while running expectation function', error)
-        this.successful = false
+        consoleLogger.info(`${padding}${Icons.ERROR} ${title}`, { nested: true });
+        
+        // Enhanced error logging with additional context
+        consoleLogger.error('Unexpected error occurred while running expectation function:'+ JSON.stringify({
+          //error: error.message,
+          //stack: error.stack,
+          expectationTitle: title,
+          apiCallTitle: this.title,
+          responseStatus: this.response ? this.response.status : 'No response',
+          responseText: this.text,
+          responseJson: this.json,
+          requestUrl: this.requestContext.url,
+          requestMethod: this.requestContext.init.method,
+          requestHeaders: this.requestContext.init.headers,
+          requestBody: this.requestContext.init.body,
+        }));
+  
+        this.successful = false;
         this.expectationResults.push({
           success: false,
           error: error as Error,
-          title
-        })
-        this.errors.push({ title, error: error as Error })
+          title,
+        });
+        this.errors.push({ title, error: error as Error });
       }
     }
-
-    this.afterExpectations.resolve()
+  
+    this.afterExpectations.resolve();
     for await (const child of this.children) {
-      await child.runExpectations(true)
-      this.successful = this.successful && child.successful
-      const { expectationResults, errors } = await child.reportData()
-      this.addExpectationResults(expectationResults)
-      this.addExpectationErrors(errors)
+      await child.runExpectations(true);
+      this.successful = this.successful && child.successful;
+      const { expectationResults, errors } = await child.reportData();
+      this.addExpectationResults(expectationResults);
+      this.addExpectationErrors(errors);
     }
-
+  
     try {
-      await addApiCallToReport(this)
+      await addApiCallToReport(this);
     } catch (err) {
-      consoleLogger.error(`Could not add details of ApiCall '${this.title}' to report`, err)
+      consoleLogger.error(`Could not add details of ApiCall '${this.title}' to report`, err);
     }
-
+  
     if (!hasParent) {
       if (this.successful) {
-        globalReport.incrementPassedExpectationsCount()
+        globalReport.incrementPassedExpectationsCount();
       } else {
-        globalReport.incrementFailedExpectationsCount()
+        globalReport.incrementFailedExpectationsCount();
       }
     }
-
-    return this
+  
+    return this;
   }
+  
 
   addExpectationResults (results: ExpectationResult[]) {
     if (results.length > 0) {
@@ -278,33 +300,72 @@ class ApiCall<T extends PinsApiResponseTypes, P extends PinsApiResponseTypes = n
     this.children.push(child)
   }
 
-  private saveRequest (context: RequestContext) {
+  private saveRequest(context: RequestContext) {
     consoleLogger.debug(`${this.title}: Saving request context for '${context.url}'`)
     this.requestContext = context
+  
+    // Convert headers to an object for better logging
+    const headers = {}
+  
+    // Log request details
+    consoleLogger.info(`${this.title}: Request Details`+ JSON.stringify({
+      url: context.url,
+      method: context.init.method,
+      headers: JSON.stringify(headers),
+      body: context.init.body ? JSON.stringify(context.init.body) : 'No body'
+    }))
   }
+  
 
-  private async saveResponse (context: ResponseContext) {
+  private async saveResponse(context: ResponseContext) {
     consoleLogger.debug(`${this.title}: Saving response context for '${context.url}'`)
-    this.response = context.response as unknown as ApiCall<T>['response']
-    this.responseContext = context
     try {
+      this.response = context.response as unknown as ApiCall<T>['response']
+      this.responseContext = context
+  
+      // Check if the response is properly set
+      if (!this.response) {
+        throw new Error('Response is undefined')
+      }
+  
       const { text, json, errors } = await getTextAndJson(this.response)
       this.text = text
       this.json = json as T
+  
+      // Log the response details
+      consoleLogger.debug(`**** ${this.title}: Response Details: ` + JSON.stringify({
+        status: this.response.status,
+        statusText: this.response.statusText,
+        headers: this.response.headers,
+        body: text
+      }))
+  
+      // Log the response text and JSON
+      consoleLogger.debug(`**** ${this.title}: Response Text: ${text}`)
+      consoleLogger.debug(`**** ${this.title}: Response JSON: ${JSON.stringify(json)}`)
+  
       await this.addExpectationErrors(errors.map((err) => ({ error: err, title: 'Problem when attempting to get response text and json' })))
     } catch (err) {
-      this.errors.push(err as ExpectationError)
+      consoleLogger.error(`${this.title}: Error occurred in saveResponse`, err)
+      this.errors.push({ error: err as Error, title: 'Error occurred in saveResponse' })
     }
-    this.saveDetails({
-      ...context,
-      url: context.url,
-      init: context.init,
-      fetch: context.fetch,
-      errors: [],
-      response: this.response
-    })
+  
+    try {
+      this.saveDetails({
+        ...context,
+        url: context.url,
+        init: context.init,
+        fetch: context.fetch,
+        errors: [],
+        response: this.response
+      })
+    } catch (err) {
+      consoleLogger.error(`${this.title}: Error occurred while saving details`, err)
+      this.errors.push({ error: err as Error, title: 'Error occurred while saving details' })
+    }
   }
-
+  
+  
   /**
    * Details is set in {requestResponseLogger} middleware after the call is complete
    */
